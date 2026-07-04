@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>untuk kamu 🤍</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream: #FFF9F2;
+  --cream-deep: #FBEFE2;
+  --pink-pale: #F9D3D8;
+  --pink-mid: #EFA9B4;
+  --pink-dusty: #E08A97;
+  --gold: #CBA25E;
+  --gold-soft: #E4CB9C;
+  --white-warm: #FFFDFA;
+  --ink: #6b4a4f;
+  --ink-soft: #8a6b6f;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html,body{
+  height:100%;
+  width:100%;
+  overflow-x:hidden;
+  background:#0c0a0d;
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+
+body{
+  position:relative;
+  min-height:100vh;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+}
+
+/* ---------- Stage background layers ---------- */
+#stage{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  background:#0c0a0d;
+  transition: background 3.5s ease;
+  overflow:hidden;
+}
+
+#stage.bloomed{
+  background: radial-gradient(120% 120% at 50% 15%, #FFFCF7 0%, #FDF1E9 32%, #FBE4E2 58%, #F6D5DA 100%);
+}
+
+.veil{
+  position:fixed;
+  inset:0;
+  background:#0c0a0d;
+  z-index:5;
+  pointer-events:none;
+  transition: opacity 2.8s ease;
+}
+.veil.gone{opacity:0; pointer-events:none;}
+
+/* soft vignette glow overlay */
+.ambient-glow{
+  position:fixed;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity 3s ease 0.3s;
+  background:
+    radial-gradient(50% 40% at 50% 20%, rgba(255,236,222,0.9) 0%, rgba(255,236,222,0) 70%),
+    radial-gradient(60% 50% at 20% 90%, rgba(247,196,206,0.55) 0%, rgba(247,196,206,0) 70%),
+    radial-gradient(60% 50% at 85% 85%, rgba(230,196,150,0.35) 0%, rgba(230,196,150,0) 70%);
+}
+.ambient-glow.on{opacity:1;}
+
+/* ---------- Sparkles / bokeh canvas ---------- */
+#bokeh-layer, #petal-layer{
+  position:fixed;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.bokeh{
+  position:absolute;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(255,225,225,0.15) 60%, rgba(255,225,225,0) 75%);
+  opacity:0;
+  filter:blur(0.5px);
+}
+
+.sparkle{
+  position:absolute;
+  width:6px;
+  height:6px;
+  opacity:0;
+}
+.sparkle svg{width:100%;height:100%;display:block;}
+
+.petal{
+  position:absolute;
+  top:-40px;
+  opacity:0;
+  will-change: transform, opacity;
+}
+
+/* ---------- Content wrapper ---------- */
+#content{
+  position:relative;
+  z-index:10;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  padding: 8vh 6vw 10vh;
+}
+
+/* ---------- Flower ---------- */
+.flower-wrap{
+  position:relative;
+  width:min(64vw, 320px);
+  height:min(64vw, 320px);
+  margin-top: 4vh;
+  opacity:0;
+  transform: translateY(40px) scale(0.9);
+  transition: opacity 2s ease, transform 2s cubic-bezier(.2,.8,.2,1);
+}
+.flower-wrap.rise{
+  opacity:1;
+  transform: translateY(0) scale(1);
+}
+
+.flower-glow{
+  position:absolute;
+  inset:-20%;
+  border-radius:50%;
+  background: radial-gradient(circle, rgba(255,214,224,0.65) 0%, rgba(255,214,224,0.25) 40%, rgba(255,214,224,0) 70%);
+  opacity:0;
+  transition: opacity 2.5s ease 1s;
+  filter:blur(6px);
+}
+.flower-glow.show{opacity:1;}
+
+#rose-svg{
+  width:100%;
+  height:100%;
+  overflow:visible;
+  position:relative;
+  z-index:2;
+}
+
+.petal-shape{
+  transform-origin: 0px 0px;
+  transform-box: fill-box;
+  transform: scale(0.1);
+  opacity:0;
+  transition: transform 2.3s cubic-bezier(.32,1.15,.4,1), opacity 1.2s ease;
+}
+.rose-bloom .petal-shape{
+  transform: scale(1);
+  opacity:1;
+}
+
+.rose-bud-group{
+  opacity:1;
+  transform-origin: 150px 220px;
+  transition: opacity 1.1s ease 0.2s, transform 1.3s ease 0.2s;
+}
+.bud-hidden{
+  opacity:0;
+  transform: scale(0.85);
+  pointer-events:none;
+}
+
+@keyframes bud-sway{
+  0%,100%{ transform: rotate(-0.8deg); }
+  50%{ transform: rotate(0.8deg); }
+}
+.rose-bud-group.idle{
+  animation: bud-sway 6s ease-in-out infinite;
+  transform-origin: 150px 340px;
+}
+
+.rose-stem{
+  opacity:0.95;
+}
+
+.rose-leaf{
+  opacity:0.95;
+  transform-origin: 150px 245px;
+  animation: leaf-sway 6.5s ease-in-out infinite;
+}
+.rose-leaf:nth-of-type(2){ animation-delay: 0.3s; }
+
+@keyframes leaf-sway{
+  0%,100%{ transform: rotate(-1.2deg); }
+  50%{ transform: rotate(1.2deg); }
+}
+
+/* subtle continuous sway once bloomed, applied to the whole flower svg group */
+@keyframes sway{
+  0%,100%{ transform: translate(150px,150px) rotate(-0.7deg); }
+  50%{ transform: translate(150px,150px) rotate(0.7deg); }
+}
+#rose-bloom.rose-bloom{
+  animation: sway 7s ease-in-out infinite;
+  transform-origin: 150px 195px;
+}
+
+/* ---------- Prompt to continue ---------- */
+.tap-hint{
+  margin-top: 3.5vh;
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-weight:400;
+  font-size:0.85rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color: var(--gold);
+  opacity:0;
+  transition: opacity 1.6s ease;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  cursor:pointer;
+  user-select:none;
+}
+.tap-hint.show{opacity:0.85;}
+.tap-hint .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--pink-dusty);
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+@keyframes pulse-dot{
+  0%,100%{transform:scale(1); opacity:0.6;}
+  50%{transform:scale(1.5); opacity:1;}
+}
+
+/* ---------- Message sequence ---------- */
+#message-area{
+  width:100%;
+  max-width: 640px;
+  margin-top: 5vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  min-height: 20vh;
+}
+
+.msg-card{
+  opacity:0;
+  transform: translateY(24px);
+  transition: opacity 1.4s ease, transform 1.4s cubic-bezier(.2,.7,.3,1);
+  font-family:'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-style:italic;
+  font-weight:400;
+  font-size: clamp(1.15rem, 3.2vw, 1.55rem);
+  line-height:1.75;
+  color: var(--ink);
+  padding: 0 1rem;
+  max-width: 560px;
+}
+.msg-card.in{
+  opacity:1;
+  transform: translateY(0);
+}
+
+.msg-index{
+  display:block;
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-style:normal;
+  font-weight:500;
+  font-size:0.7rem;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:14px;
+  opacity:0.8;
+}
+
+.next-btn{
+  margin-top:3.2rem;
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-size:0.8rem;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  color: var(--white-warm);
+  background: linear-gradient(135deg, var(--pink-dusty), var(--pink-mid));
+  border:none;
+  padding:13px 34px;
+  border-radius:40px;
+  cursor:pointer;
+  box-shadow: 0 8px 24px rgba(224,138,151,0.35);
+  opacity:0;
+  transform: translateY(14px);
+  transition: opacity 1s ease, transform 1s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+.next-btn.show{
+  opacity:1;
+  transform: translateY(0);
+}
+.next-btn:hover{
+  box-shadow: 0 10px 30px rgba(224,138,151,0.5);
+  background: linear-gradient(135deg, var(--pink-mid), var(--gold-soft));
+}
+.next-btn:active{ transform: translateY(1px) scale(0.98); }
+
+/* ---------- Final scene ---------- */
+#final-scene{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap: 1.6rem;
+  padding-top: 2vh;
+}
+#final-scene.show{ display:flex; }
+
+.final-heart{
+  width:56px;
+  height:56px;
+  opacity:0;
+  transform: scale(0.5);
+  transition: opacity 1.4s ease, transform 1.4s cubic-bezier(.3,1.4,.4,1);
+}
+.final-heart.in{ opacity:1; transform: scale(1); }
+
+.final-text{
+  font-family:'Dancing Script', 'Brush Script MT', cursive;
+  font-weight:700;
+  font-size: clamp(1.8rem, 6vw, 2.9rem);
+  color: var(--pink-dusty);
+  line-height:1.5;
+  max-width:600px;
+  opacity:0;
+  transform: translateY(20px);
+  transition: opacity 1.8s ease 0.3s, transform 1.8s cubic-bezier(.2,.7,.3,1) 0.3s;
+  text-shadow: 0 2px 18px rgba(224,138,151,0.25);
+}
+.final-text.in{ opacity:1; transform: translateY(0); }
+
+.final-sub{
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-weight:300;
+  font-size:0.95rem;
+  letter-spacing:0.05em;
+  color: var(--ink-soft);
+  opacity:0;
+  transition: opacity 1.6s ease 1.2s;
+  max-width: 420px;
+}
+.final-sub.in{ opacity:1; }
+
+.signature{
+  margin-top:1.5rem;
+  font-family:'Dancing Script', 'Brush Script MT', cursive;
+  font-size:1.3rem;
+  color:var(--gold);
+  opacity:0;
+  transition: opacity 1.6s ease 1.8s;
+}
+.signature.in{ opacity:1; }
+
+/* ---------- Music toggle ---------- */
+#music-toggle{
+  position:fixed;
+  bottom:22px;
+  right:22px;
+  z-index:50;
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  border:1px solid rgba(203,162,94,0.4);
+  background: rgba(255,253,250,0.75);
+  backdrop-filter: blur(8px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  box-shadow: 0 6px 20px rgba(200,160,150,0.25);
+  opacity:0;
+  transition: opacity 1.5s ease, transform 0.3s ease;
+}
+#music-toggle.show{opacity:1;}
+#music-toggle:hover{ transform: scale(1.07); }
+#music-toggle svg{ width:20px; height:20px; }
+
+.eq-bar{
+  fill: var(--pink-dusty);
+  transform-origin: bottom;
+  animation: eq 1.1s ease-in-out infinite;
+}
+#music-toggle.muted .eq-bar{ animation-play-state: paused; }
+.eq-bar:nth-child(1){animation-delay:0s;}
+.eq-bar:nth-child(2){animation-delay:0.2s;}
+.eq-bar:nth-child(3){animation-delay:0.4s;}
+@keyframes eq{
+  0%,100%{ transform: scaleY(0.4); }
+  50%{ transform: scaleY(1); }
+}
+
+/* ---------- Opening tap-to-start overlay ---------- */
+#start-overlay{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:#0c0a0d;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:22px;
+  cursor:pointer;
+  transition: opacity 1.6s ease;
+}
+#start-overlay.hide{
+  opacity:0;
+  pointer-events:none;
+}
+.start-title{
+  font-family:'Dancing Script', 'Brush Script MT', cursive;
+  font-weight:700;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  color: var(--pink-pale);
+  opacity:0.92;
+  text-align:center;
+  padding:0 1.5rem;
+}
+.start-sub{
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-weight:300;
+  font-size:0.78rem;
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  color: var(--gold-soft);
+}
+.start-heart{
+  width:34px;height:34px;
+  opacity:0.85;
+  animation: heartbeat 1.8s ease-in-out infinite;
+}
+@keyframes heartbeat{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.15);}
+}
+
+footer.credit{
+  position:relative;
+  z-index:10;
+  text-align:center;
+  font-family:'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-size:0.65rem;
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  color: var(--gold);
+  opacity:0.5;
+  padding-bottom:3vh;
+}
+
+@media (max-width:480px){
+  .flower-wrap{ margin-top:2vh; }
+  #content{ padding: 6vh 6vw 8vh; }
+}
+</style>
+</head>
+<body>
+
+<div id="start-overlay">
+  <svg class="start-heart" viewBox="0 0 32 29" fill="none">
+    <path d="M16 28C16 28 1.5 19.4 1.5 9.8C1.5 4.9 5.4 1 10.2 1C13 1 15.2 2.3 16 4.3C16.8 2.3 19 1 21.8 1C26.6 1 30.5 4.9 30.5 9.8C30.5 19.4 16 28 16 28Z" fill="#EFA9B4"/>
+  </svg>
+  <div class="start-title">ada sesuatu buat kamu…</div>
+  <div class="start-sub">tap untuk membuka</div>
+</div>
+
+<div class="veil" id="veil"></div>
+
+<div id="stage"></div>
+<div class="ambient-glow" id="ambient-glow"></div>
+<div id="bokeh-layer"></div>
+<div id="petal-layer"></div>
+
+<div id="content">
+
+  <div class="flower-wrap" id="flower-wrap">
+    <div class="flower-glow" id="flower-glow"></div>
+    <svg id="rose-svg" viewBox="0 0 300 360">
+      <!-- stem -->
+      <path class="rose-stem" d="M150 150 L150 345" stroke="#93AC7E" stroke-width="5" stroke-linecap="round"/>
+      <!-- leaves -->
+      <path class="rose-leaf" d="M150 245 C 90 235, 55 275, 60 320 C 110 320, 150 290, 150 245 Z" fill="#B7CBA0"/>
+      <path class="rose-leaf" d="M150 245 C 210 235, 245 275, 240 320 C 190 320, 150 290, 150 245 Z" fill="#A7BE93"/>
+
+      <!-- closed bud state (visible before bloom) -->
+      <g id="rose-bud" class="rose-bud-group idle">
+        <path d="M150 130 C 122 124, 110 96, 120 68 C 132 82, 150 96, 150 130 Z" fill="#EFAAB6"/>
+        <path d="M150 130 C 178 124, 190 96, 180 68 C 168 82, 150 96, 150 130 Z" fill="#F2B7C2"/>
+        <path d="M150 134 C 130 125, 124 100, 138 78 C 145 92, 150 112, 150 134 Z" fill="#F5C4CD"/>
+        <path d="M150 134 C 170 125, 176 100, 162 78 C 155 92, 150 112, 150 134 Z" fill="#F8D1D8"/>
+        <ellipse cx="150" cy="100" rx="14" ry="30" fill="#F3BFC8"/>
+      </g>
+
+      <!-- rose group -->
+      <g id="rose-bloom" transform="translate(150,150)">
+        <!-- layer 1 -->
+        <g transform="rotate(5.0)"><path class="petal-shape" style="transition-delay:0.000s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <g transform="rotate(65.0)"><path class="petal-shape" style="transition-delay:0.014s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <g transform="rotate(125.0)"><path class="petal-shape" style="transition-delay:0.028s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <g transform="rotate(185.0)"><path class="petal-shape" style="transition-delay:0.042s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <g transform="rotate(245.0)"><path class="petal-shape" style="transition-delay:0.056s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <g transform="rotate(305.0)"><path class="petal-shape" style="transition-delay:0.070s" d="M0,0 C -58.90,-33.25 -35.34,-90.25 0,-95.00 C 35.34,-90.25 58.90,-33.25 0,0 Z" fill="#E5919F"/></g>
+        <!-- layer 2 -->
+        <g transform="rotate(42.0)"><path class="petal-shape" style="transition-delay:0.124s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <g transform="rotate(102.0)"><path class="petal-shape" style="transition-delay:0.138s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <g transform="rotate(162.0)"><path class="petal-shape" style="transition-delay:0.152s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <g transform="rotate(222.0)"><path class="petal-shape" style="transition-delay:0.166s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <g transform="rotate(282.0)"><path class="petal-shape" style="transition-delay:0.180s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <g transform="rotate(342.0)"><path class="petal-shape" style="transition-delay:0.194s" d="M0,0 C -49.20,-28.70 -29.52,-75.44 0,-82.00 C 29.52,-75.44 49.20,-28.70 0,0 Z" fill="#EC9FAC"/></g>
+        <!-- layer 3 -->
+        <g transform="rotate(29.0)"><path class="petal-shape" style="transition-delay:0.248s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <g transform="rotate(89.0)"><path class="petal-shape" style="transition-delay:0.262s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <g transform="rotate(149.0)"><path class="petal-shape" style="transition-delay:0.276s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <g transform="rotate(209.0)"><path class="petal-shape" style="transition-delay:0.290s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <g transform="rotate(269.0)"><path class="petal-shape" style="transition-delay:0.304s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <g transform="rotate(329.0)"><path class="petal-shape" style="transition-delay:0.318s" d="M0,0 C -39.44,-23.80 -23.66,-59.84 0,-68.00 C 23.66,-59.84 39.44,-23.80 0,0 Z" fill="#F1AEB9"/></g>
+        <!-- layer 4 -->
+        <g transform="rotate(61.0)"><path class="petal-shape" style="transition-delay:0.372s" d="M0,0 C -30.24,-18.90 -18.14,-45.36 0,-54.00 C 18.14,-45.36 30.24,-18.90 0,0 Z" fill="#F6BFC8"/></g>
+        <g transform="rotate(133.0)"><path class="petal-shape" style="transition-delay:0.386s" d="M0,0 C -30.24,-18.90 -18.14,-45.36 0,-54.00 C 18.14,-45.36 30.24,-18.90 0,0 Z" fill="#F6BFC8"/></g>
+        <g transform="rotate(205.0)"><path class="petal-shape" style="transition-delay:0.400s" d="M0,0 C -30.24,-18.90 -18.14,-45.36 0,-54.00 C 18.14,-45.36 30.24,-18.90 0,0 Z" fill="#F6BFC8"/></g>
+        <g transform="rotate(277.0)"><path class="petal-shape" style="transition-delay:0.414s" d="M0,0 C -30.24,-18.90 -18.14,-45.36 0,-54.00 C 18.14,-45.36 30.24,-18.90 0,0 Z" fill="#F6BFC8"/></g>
+        <g transform="rotate(349.0)"><path class="petal-shape" style="transition-delay:0.428s" d="M0,0 C -30.24,-18.90 -18.14,-45.36 0,-54.00 C 18.14,-45.36 30.24,-18.90 0,0 Z" fill="#F6BFC8"/></g>
+        <!-- layer 5 -->
+        <g transform="rotate(38.0)"><path class="petal-shape" style="transition-delay:0.482s" d="M0,0 C -21.60,-14.00 -12.96,-32.00 0,-40.00 C 12.96,-32.00 21.60,-14.00 0,0 Z" fill="#FAD2D8"/></g>
+        <g transform="rotate(110.0)"><path class="petal-shape" style="transition-delay:0.496s" d="M0,0 C -21.60,-14.00 -12.96,-32.00 0,-40.00 C 12.96,-32.00 21.60,-14.00 0,0 Z" fill="#FAD2D8"/></g>
+        <g transform="rotate(182.0)"><path class="petal-shape" style="transition-delay:0.510s" d="M0,0 C -21.60,-14.00 -12.96,-32.00 0,-40.00 C 12.96,-32.00 21.60,-14.00 0,0 Z" fill="#FAD2D8"/></g>
+        <g transform="rotate(254.0)"><path class="petal-shape" style="transition-delay:0.524s" d="M0,0 C -21.60,-14.00 -12.96,-32.00 0,-40.00 C 12.96,-32.00 21.60,-14.00 0,0 Z" fill="#FAD2D8"/></g>
+        <g transform="rotate(326.0)"><path class="petal-shape" style="transition-delay:0.538s" d="M0,0 C -21.60,-14.00 -12.96,-32.00 0,-40.00 C 12.96,-32.00 21.60,-14.00 0,0 Z" fill="#FAD2D8"/></g>
+        <!-- layer 6 -->
+        <g transform="rotate(80.0)"><path class="petal-shape" style="transition-delay:0.592s" d="M0,0 C -14.04,-9.45 -8.42,-20.25 0,-27.00 C 8.42,-20.25 14.04,-9.45 0,0 Z" fill="#FDE6E9"/></g>
+        <g transform="rotate(170.0)"><path class="petal-shape" style="transition-delay:0.606s" d="M0,0 C -14.04,-9.45 -8.42,-20.25 0,-27.00 C 8.42,-20.25 14.04,-9.45 0,0 Z" fill="#FDE6E9"/></g>
+        <g transform="rotate(260.0)"><path class="petal-shape" style="transition-delay:0.620s" d="M0,0 C -14.04,-9.45 -8.42,-20.25 0,-27.00 C 8.42,-20.25 14.04,-9.45 0,0 Z" fill="#FDE6E9"/></g>
+        <g transform="rotate(350.0)"><path class="petal-shape" style="transition-delay:0.634s" d="M0,0 C -14.04,-9.45 -8.42,-20.25 0,-27.00 C 8.42,-20.25 14.04,-9.45 0,0 Z" fill="#FDE6E9"/></g>
+        <circle class="petal-shape" style="transition-delay:0.65s" cx="0" cy="0" r="9" fill="#F6C2CB"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="tap-hint show" id="tap-hint"><span class="dot"></span> sentuh bunganya</div>
+
+  <div id="message-area">
+    <div class="msg-card" id="msg-card">
+      <span class="msg-index" id="msg-index"></span>
+      <span id="msg-text"></span>
+    </div>
+    <button class="next-btn" id="next-btn">lanjut baca</button>
+
+    <div id="final-scene">
+      <svg class="final-heart" id="final-heart" viewBox="0 0 32 29" fill="none">
+        <path d="M16 28C16 28 1.5 19.4 1.5 9.8C1.5 4.9 5.4 1 10.2 1C13 1 15.2 2.3 16 4.3C16.8 2.3 19 1 21.8 1C26.6 1 30.5 4.9 30.5 9.8C30.5 19.4 16 28 16 28Z" fill="#E08A97"/>
+      </svg>
+      <div class="final-text" id="final-text"></div>
+      <div class="final-sub" id="final-sub">terima kasih sudah selalu ada, cantik.</div>
+      <div class="signature" id="signature">— dari aku, untuk kamu 🤍</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="music-toggle" class="muted">
+  <svg viewBox="0 0 20 20" fill="none">
+    <rect class="eq-bar" x="3" y="8" width="3" height="9" rx="1.5"/>
+    <rect class="eq-bar" x="8.5" y="4" width="3" height="13" rx="1.5"/>
+    <rect class="eq-bar" x="14" y="10" width="3" height="7" rx="1.5"/>
+  </svg>
+</div>
+
+<footer class="credit">made with love</footer>
+
+<script>
+// ============ DATA: pesan-pesan ============
+const messages = [
+  "haloo cantik, hari ini gimanaa? kamu baik-baik aja kan? jangan lupa cerita ke aku yaa kalau ada apa-apa 🤍",
+  "oh iya, gimana daftar sekolahnya? semogaa semuanya lancar yaa, jangan terlalu dipikirin sendiri juga",
+  "akhir-akhir ini hari-harimu gimanaa? capek yaa? semoga selalu ada hal baik yang bikin kamu senyum hari ini",
+  "terus yaa, jangan sering begadang pleasee 😤 tidur yang cukup. jangan makan pedes terus jugaa, nanti sakit lagi. aku bakal khawatir tau",
+  "aku cuma mau bilang… jaga diri kamu baik-baik yaa",
+  "semoga kamu selalu sehat, selalu dijauhin dari hal-hal buruk, dan semoga hari-harimu selalu dipenuhi hal baik"
+];
+
+const finalMessage = "semogaa kamu selalu bahagia ya cantik 🤍 dan semoga kita bisa terus bareng, saling jaga, saling ngerti, dan langgeng terus yaa";
+
+let currentMsg = 0;
+
+// ============ ELEMENTS ============
+const startOverlay = document.getElementById('start-overlay');
+const veil = document.getElementById('veil');
+const stage = document.getElementById('stage');
+const ambientGlow = document.getElementById('ambient-glow');
+const flowerWrap = document.getElementById('flower-wrap');
+const flowerGlow = document.getElementById('flower-glow');
+const roseBloom = document.getElementById('rose-bloom');
+const roseBud = document.getElementById('rose-bud');
+const tapHint = document.getElementById('tap-hint');
+const msgCard = document.getElementById('msg-card');
+const msgIndex = document.getElementById('msg-index');
+const msgText = document.getElementById('msg-text');
+const nextBtn = document.getElementById('next-btn');
+const finalScene = document.getElementById('final-scene');
+const finalHeart = document.getElementById('final-heart');
+const finalText = document.getElementById('final-text');
+const finalSub = document.getElementById('final-sub');
+const signature = document.getElementById('signature');
+const musicToggle = document.getElementById('music-toggle');
+const bokehLayer = document.getElementById('bokeh-layer');
+const petalLayer = document.getElementById('petal-layer');
+
+// ============ AMBIENT MUSIC (generated, no external files) ============
+// A soft, warm pad using layered sine/triangle oscillators over a gentle
+// major-chord progression, plus a slow music-box-like arpeggio on top.
+let audioCtx = null;
+let masterGain = null;
+let musicPlaying = false;
+let musicNodes = [];
+let arpTimer = null;
+
+const CHORD_PROGRESSION = [
+  [261.63, 329.63, 392.00],   // C major
+  [293.66, 349.23, 440.00],   // Dm
+  [246.94, 311.13, 392.00],   // Am7-ish
+  [261.63, 329.63, 415.30],   // C aug-ish -> soft resolve
+];
+let chordIndex = 0;
+let chordTimer = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0;
+  const reverbHint = audioCtx.createGain();
+  reverbHint.gain.value = 0.9;
+  masterGain.connect(reverbHint);
+  reverbHint.connect(audioCtx.destination);
+  masterGain._out = reverbHint;
+}
+
+function playChord(freqs) {
+  const now = audioCtx.currentTime;
+  freqs.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = i === 0 ? 'sine' : 'triangle';
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.value = 0;
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    g.gain.linearRampToValueAtTime(0.05 / freqs.length * 2, now + 2.2);
+    g.gain.linearRampToValueAtTime(0.0001, now + 7.5);
+    osc.stop(now + 7.8);
+    musicNodes.push(osc);
+  });
+}
+
+function playSparkleNote() {
+  if (!audioCtx || !musicPlaying) return;
+  const scale = [523.25, 587.33, 659.25, 783.99, 880.00]; // pentatonic-ish, C major flavored
+  const freq = scale[Math.floor(Math.random() * scale.length)];
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  const g = audioCtx.createGain();
+  g.gain.value = 0;
+  osc.connect(g);
+  g.connect(masterGain);
+  osc.start(now);
+  g.gain.linearRampToValueAtTime(0.045, now + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+  osc.stop(now + 2.8);
+}
+
+function startMusic() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  musicPlaying = true;
+  masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  masterGain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 1.2);
+
+  chordIndex = 0;
+  playChord(CHORD_PROGRESSION[chordIndex]);
+  chordTimer = setInterval(() => {
+    chordIndex = (chordIndex + 1) % CHORD_PROGRESSION.length;
+    playChord(CHORD_PROGRESSION[chordIndex]);
+  }, 7000);
+
+  arpTimer = setInterval(() => {
+    if (Math.random() > 0.35) playSparkleNote();
+  }, 1800);
+
+  musicToggle.classList.remove('muted');
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (audioCtx) {
+    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.8);
+  }
+  clearInterval(chordTimer);
+  clearInterval(arpTimer);
+  musicToggle.classList.add('muted');
+}
+
+function rand(min, max) { return Math.random() * (max - min) + min; }
+
+// keyframes: bokeh & sparkle use CSS custom properties so each element can
+// have a unique drift/scale without needing a separate @keyframes block per element
+const styleSheet = document.createElement('style');
+styleSheet.textContent = `
+@keyframes bokeh-float {
+  0% { transform: translate(0,0) scale(0.8); opacity:0; }
+  10% { opacity: var(--bk-op, 0.8); }
+  50% { transform: translate(var(--bk-dx, 20px), var(--bk-dy, -40px)) scale(1.1); }
+  90% { opacity: calc(var(--bk-op, 0.8) * 0.7); }
+  100% { transform: translate(var(--bk-dx2, -10px), var(--bk-dy2, -80px)) scale(0.9); opacity:0; }
+}
+@keyframes sparkle-twinkle {
+  0%,100% { opacity:0; transform: scale(0.4) rotate(0deg); }
+  50% { opacity:1; transform: scale(1) rotate(90deg); }
+}
+@keyframes petal-fall {
+  0% { transform: translateY(-5vh) translateX(0) rotate(0deg); opacity:0; }
+  8% { opacity:0.9; }
+  100% { transform: translateY(110vh) translateX(var(--drift)) rotate(var(--spin)); opacity:0.15; }
+}
+`;
+document.head.appendChild(styleSheet);
+
+// ============ BOKEH (sparkle lembut mengambang) ============
+function createBokeh(count) {
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement('div');
+    b.className = 'bokeh';
+    const size = 8 + Math.random() * 34;
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.left = Math.random() * 100 + 'vw';
+    b.style.top = Math.random() * 100 + 'vh';
+    b.style.setProperty('--bk-dx', rand(-40, 40) + 'px');
+    b.style.setProperty('--bk-dy', rand(-60, -20) + 'px');
+    b.style.setProperty('--bk-dx2', rand(-20, 20) + 'px');
+    b.style.setProperty('--bk-dy2', rand(-100, -60) + 'px');
+    b.style.setProperty('--bk-op', (0.5 + Math.random() * 0.4).toFixed(2));
+    const duration = 10 + Math.random() * 14;
+    const delay = Math.random() * 10;
+    b.style.animation = `bokeh-float ${duration}s ease-in-out ${delay}s infinite`;
+    bokehLayer.appendChild(b);
+  }
+}
+
+function createSparkles(count) {
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const size = 5 + Math.random() * 9;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 100 + 'vh';
+    const duration = 2.5 + Math.random() * 3.5;
+    const delay = Math.random() * 6;
+    s.style.animation = `sparkle-twinkle ${duration}s ease-in-out ${delay}s infinite`;
+    s.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 0 L14 10 L24 12 L14 14 L12 24 L10 14 L0 12 L10 10 Z" fill="#F7D9B8"/></svg>`;
+    bokehLayer.appendChild(s);
+  }
+}
+
+// ============ PETALS (kelopak jatuh) ============
+const petalPaths = [
+  'M12 0 C 20 2, 24 10, 16 18 C 10 22, 2 18, 2 10 C 2 4, 6 0, 12 0 Z',
+];
+
+function createPetal() {
+  const p = document.createElement('div');
+  p.className = 'petal';
+  const size = 10 + Math.random() * 14;
+  p.style.width = size + 'px';
+  p.style.height = size + 'px';
+  p.style.left = Math.random() * 100 + 'vw';
+  const duration = 9 + Math.random() * 8;
+  const drift = rand(-120, 120);
+  const spin = rand(180, 540) * (Math.random() > 0.5 ? 1 : -1);
+  p.style.setProperty('--drift', drift + 'px');
+  p.style.setProperty('--spin', spin + 'deg');
+  p.style.animation = `petal-fall ${duration}s linear forwards`;
+  const hue = Math.random() > 0.5 ? '#F2B7C2' : '#EFAAB6';
+  p.innerHTML = `<svg viewBox="0 0 26 24" width="100%" height="100%"><path d="${petalPaths[0]}" fill="${hue}" opacity="0.85"/></svg>`;
+  petalLayer.appendChild(p);
+  setTimeout(() => p.remove(), duration * 1000 + 500);
+}
+
+let petalInterval = null;
+function startPetalRain() {
+  if (petalInterval) return;
+  petalInterval = setInterval(createPetal, 900);
+  // initial burst, staggered
+  for (let i = 0; i < 4; i++) {
+    setTimeout(createPetal, i * 400);
+  }
+}
+
+// ============ FLOW SEQUENCE ============
+function beginExperience() {
+  startOverlay.classList.add('hide');
+
+  startMusic();
+
+  createBokeh(22);
+  createSparkles(14);
+  musicToggle.classList.add('show');
+
+  setTimeout(() => {
+    veil.classList.add('gone');
+    stage.classList.add('bloomed');
+    ambientGlow.classList.add('on');
+  }, 300);
+
+  setTimeout(() => {
+    flowerWrap.classList.add('rise');
+  }, 1600);
+
+  setTimeout(() => {
+    flowerGlow.classList.add('show');
+  }, 2200);
+
+  setTimeout(() => {
+    startPetalRain();
+  }, 2000);
+}
+
+// bloom on tap of flower or hint
+function bloomFlower() {
+  if (roseBloom.classList.contains('rose-bloom')) return;
+  roseBud.classList.remove('idle');
+  roseBud.classList.add('bud-hidden');
+  roseBloom.classList.add('rose-bloom');
+  tapHint.classList.remove('show');
+
+  setTimeout(() => {
+    showMessage(0);
+  }, 1900);
+}
+
+flowerWrap.addEventListener('click', bloomFlower);
+tapHint.addEventListener('click', bloomFlower);
+
+// ============ MESSAGE SEQUENCE ============
+function showMessage(index) {
+  currentMsg = index;
+  msgCard.classList.remove('in');
+  nextBtn.classList.remove('show');
+
+  setTimeout(() => {
+    msgIndex.textContent = `pesan ${index + 1} dari ${messages.length}`;
+    msgText.textContent = messages[index];
+    msgCard.classList.add('in');
+    setTimeout(() => {
+      nextBtn.classList.add('show');
+      nextBtn.textContent = (index === messages.length - 1) ? 'lanjut ♡' : 'lanjut baca';
+    }, 900);
+  }, msgCard.classList.contains('in') ? 500 : 100);
+}
+
+nextBtn.addEventListener('click', () => {
+  if (currentMsg < messages.length - 1) {
+    showMessage(currentMsg + 1);
+  } else {
+    goToFinal();
+  }
+});
+
+function goToFinal() {
+  msgCard.classList.remove('in');
+  nextBtn.classList.remove('show');
+
+  setTimeout(() => {
+    msgCard.style.display = 'none';
+    nextBtn.style.display = 'none';
+    finalScene.classList.add('show');
+
+    setTimeout(() => finalHeart.classList.add('in'), 200);
+    setTimeout(() => {
+      finalText.textContent = finalMessage;
+      finalText.classList.add('in');
+    }, 700);
+    setTimeout(() => finalSub.classList.add('in'), 1900);
+    setTimeout(() => signature.classList.add('in'), 2500);
+    setTimeout(() => intensifyRomance(), 900);
+  }, 700);
+}
+
+function intensifyRomance() {
+  createSparkles(10);
+  // brief flurry of extra petals for the finale
+  for (let i = 0; i < 10; i++) {
+    setTimeout(createPetal, i * 220);
+  }
+}
+
+// ============ MUSIC TOGGLE ============
+musicToggle.addEventListener('click', () => {
+  if (!musicPlaying) {
+    startMusic();
+  } else {
+    stopMusic();
+  }
+});
+
+// ============ START ============
+startOverlay.addEventListener('click', beginExperience, { once: true });
+
+</script>
+</body>
+</html>
